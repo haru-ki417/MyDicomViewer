@@ -38,6 +38,27 @@ public class PixelSpacingTests
         Assert.Null(PixelSpacing.TryRead(TestDicom.Gradient(4, 4)));
     }
 
+    [Theory]
+    [InlineData(10, 0, 0, 0, 0, 10, 90)]      // 直角
+    [InlineData(10, 0, 0, 0, 10, 10, 45)]
+    [InlineData(10, 0, 0, 0, -10, 0, 180)]    // 一直線
+    [InlineData(10, 0, 0, 0, 10, 0, 0)]       // 同じ向き
+    [InlineData(10, 0, 0, 0, -5, 8.660254, 120)]
+    public void AngleDegrees_IsBetweenTheTwoArms_RegardlessOfOrder(double x1, double y1, double vx, double vy, double x2, double y2, double expected)
+    {
+        Assert.Equal(expected, PixelSpacing.AngleDegrees(null, x1, y1, vx, vy, x2, y2), 4);
+        Assert.Equal(expected, PixelSpacing.AngleDegrees(null, x2, y2, vx, vy, x1, y1), 4);
+    }
+
+    [Fact]
+    public void AngleDegrees_UsesRealLengths_WhenRowAndColumnSpacingDiffer()
+    {
+        // 画素では 45°に見えても、縦の画素間隔が横の 2 倍なら、実際の角度は atan(2) ≈ 63.43°
+        var spacing = new PixelSpacing(Row: 2.0, Column: 1.0, PixelSpacingSource.PixelSpacing);
+        Assert.Equal(Math.Atan(2) * 180 / Math.PI, PixelSpacing.AngleDegrees(spacing, 10, 0, 0, 0, 10, 10), 6);
+        Assert.True(double.IsNaN(PixelSpacing.AngleDegrees(spacing, 0, 0, 0, 0, 10, 10)));
+    }
+
     [Fact]
     public void Distance_UsesColumnSpacingHorizontally_AndRowSpacingVertically()
     {

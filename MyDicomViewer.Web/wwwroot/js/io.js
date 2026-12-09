@@ -33,7 +33,7 @@ export function listenKeys(dotnet) {
     if (e.ctrlKey || e.metaKey) {
       if (e.key.toLowerCase() === 'o') key = e.shiftKey ? 'open-folder' : 'open';
     } else {
-      key = { ArrowDown: 'next', PageDown: 'next', ArrowUp: 'prev', PageUp: 'prev', Escape: 'reset', m: 'measure', v: 'pan', t: 'tags' }[e.key] || null;
+      key = { ArrowDown: 'next', PageDown: 'next', ArrowUp: 'prev', PageUp: 'prev', Escape: 'reset', m: 'measure', a: 'angle', v: 'pan', t: 'tags' }[e.key] || null;
       if ((key === 'next' || key === 'prev') && t && t.type === 'range') key = null;
     }
     if (key) { e.preventDefault(); dotnet.invokeMethodAsync('OnKey', key); }

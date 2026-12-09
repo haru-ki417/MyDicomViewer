@@ -106,7 +106,7 @@
             if (W.IsColor && W.Rgb is { } rgb) await js.InvokeVoidAsync("setImage", Id, W.ImageWidth, W.ImageHeight, rgb, 3, keep);
             else if (W.RenderGray() is { } gray) await js.InvokeVoidAsync("setImage", Id, W.ImageWidth, W.ImageHeight, gray, 1, keep);
         }
-        string tool = W.Tool == ViewerTool.Measure ? "measure" : "pan";
+        string tool = W.Tool switch { ViewerTool.Measure => "measure", ViewerTool.Angle => "angle", _ => "pan" };
         if (tool != sentTool)
         {
             sentTool = tool;

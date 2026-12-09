@@ -47,8 +47,12 @@ class Viewer {
     this.draw();
   }
   setHeatStyle(opacity, visible) { this.heatOpacity = opacity; this.heatVisible = visible; this.draw(); }
-  setTool(t) { this.tool = t; this.canvas.style.cursor = t === 'measure' ? 'crosshair' : 'grab'; }
-  setInfo(slices, spacing) { this.slices = slices; this.spacing = spacing; this.measures.forEach(m => m.label = this.label(m)); this.draw(); }
+  setTool(t) {
+    // 2 本目を決める前の角度は、道具を変えたら取りやめる
+    if (t !== 'angle') this.measures = this.measures.filter(m => !(m.type === 'angle' && m.stage === 1));
+    this.tool = t; this.canvas.style.cursor = t === 'pan' ? 'grab' : 'crosshair'; this.draw(); this.report();
+  }
+  setInfo(slices, spacing) { this.slices = slices; this.spacing = spacing; this.measures.forEach(m => m.label = m.type === 'angle' ? this.angleLabel(m) : this.label(m)); this.draw(); }
   clearMeasures() { this.measures = []; this.draw(); this.report(); }
 
   resize() {
@@ -86,6 +90,7 @@ class Viewer {
     for (const m of this.measures) this.drawMeasure(m);
   }
   drawMeasure(m) {
+    if (m.type === 'angle') { this.drawAngle(m); return; }
     const c = this.ctx, a = this.toScr(m.x1, m.y1), b = this.toScr(m.x2, m.y2);
     c.strokeStyle = '#F2C14E'; c.fillStyle = '#F2C14E'; c.lineWidth = 2;
     c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
@@ -96,6 +101,33 @@ class Viewer {
       c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(tx - 5, ty - 15, w + 10, 21);
       c.fillStyle = '#F2C14E'; c.fillText(m.label, tx, ty);
     }
+  }
+  // 角度: 端 (x1, y1) → 頂点 (x2, y2) → 端 (x3, y3)。頂点に弧と角度を出す
+  drawAngle(m) {
+    const c = this.ctx, a = this.toScr(m.x1, m.y1), v = this.toScr(m.x2, m.y2);
+    c.strokeStyle = '#F2C14E'; c.fillStyle = '#F2C14E'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(v.x, v.y);
+    let b = null;
+    if (m.stage === 2) { b = this.toScr(m.x3, m.y3); c.lineTo(b.x, b.y); }
+    c.stroke();
+    for (const p of b ? [a, v, b] : [a, v]) { c.beginPath(); c.arc(p.x, p.y, 3.5, 0, 7); c.fill(); }
+    if (!b || !m.label) return;
+    const t1 = Math.atan2(a.y - v.y, a.x - v.x), t2 = Math.atan2(b.y - v.y, b.x - v.x);
+    let d = t2 - t1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    const r = Math.max(14, Math.min(40, Math.hypot(a.x - v.x, a.y - v.y) / 3, Math.hypot(b.x - v.x, b.y - v.y) / 3));
+    c.beginPath(); c.arc(v.x, v.y, r, t1, t1 + d, d < 0); c.stroke();
+    const mid = t1 + d / 2, tx = v.x + Math.cos(mid) * (r + 14), ty = v.y + Math.sin(mid) * (r + 14) + 5;
+    c.font = '600 13px "Bahnschrift","Segoe UI",system-ui,sans-serif';
+    const w = c.measureText(m.label).width;
+    c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(tx - w / 2 - 5, ty - 15, w + 10, 21);
+    c.fillStyle = '#F2C14E'; c.textAlign = 'center'; c.fillText(m.label, tx, ty); c.textAlign = 'left';
+  }
+  // 角度の値（Windows 版の PixelSpacing.AngleDegrees と同じ式。縦横の画素間隔の違いも考える）
+  angleLabel(m) {
+    const s = this.spacing || { column: 1, row: 1 };
+    const ax = (m.x1 - m.x2) * s.column, ay = (m.y1 - m.y2) * s.row, bx = (m.x3 - m.x2) * s.column, by = (m.y3 - m.y2) * s.row;
+    if (!Math.hypot(ax, ay) || !Math.hypot(bx, by)) return '';
+    return `${(Math.atan2(Math.abs(ax * by - ay * bx), ax * bx + ay * by) * 180 / Math.PI).toFixed(1)}°`;
   }
   // 計測の値（Windows 版の PixelSpacing.Distance と同じ式）。画素間隔がなければ画素数
   label(m) {
@@ -136,6 +168,7 @@ class Viewer {
     const p = this.pos(e); this.pointers.set(e.pointerId, p);
     if (this.pointers.size === 2) {
       if (this.drag && this.drag.kind === 'measure') this.measures.pop();
+      if (this.drag && this.drag.kind === 'angle') { if (this.drag.m.stage === 1 && this.drag.first) this.measures.pop(); else { this.drag.m.stage = 1; this.drag.m.label = ''; } }
       const [a, b] = [...this.pointers.values()];
       this.drag = { kind: 'pinch', dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
       return;
@@ -151,6 +184,18 @@ class Viewer {
       const ip = this.clampImg(this.toImg(p.x, p.y));
       const m = { x1: ip.x, y1: ip.y, x2: ip.x, y2: ip.y, label: '' };
       this.measures.push(m); this.drag = { kind: 'measure', m }; this.draw(); return;
+    }
+    if (this.tool === 'angle' && e.button === 0) {
+      const ip = this.clampImg(this.toImg(p.x, p.y));
+      const last = this.measures[this.measures.length - 1];
+      if (last && last.type === 'angle' && last.stage === 1) {
+        // 2 本目: ドラッグした所へ頂点から線を伸ばす
+        last.stage = 2; last.x3 = ip.x; last.y3 = ip.y; last.label = this.angleLabel(last);
+        this.drag = { kind: 'angle', m: last, first: false }; this.draw(); return;
+      }
+      // 1 本目: 押した所が端、離した所が頂点
+      const m = { type: 'angle', stage: 1, x1: ip.x, y1: ip.y, x2: ip.x, y2: ip.y, x3: ip.x, y3: ip.y, label: '' };
+      this.measures.push(m); this.drag = { kind: 'angle', m, first: true }; this.draw(); return;
     }
     this.drag = { kind: 'pan', start: p, ox: this.ox, oy: this.oy };
     this.canvas.style.cursor = 'grabbing';
@@ -168,15 +213,24 @@ class Viewer {
     if (d.kind === 'pan') { this.ox = d.ox + p.x - d.start.x; this.oy = d.oy + p.y - d.start.y; this.userMoved = true; this.draw(); return; }
     if (d.kind === 'window') { const dx = p.x - d.start.x, dy = p.y - d.start.y; d.start = p; this.dotnet.invokeMethodAsync('OnWindow', dx, dy); return; }
     if (d.kind === 'measure') { const ip = this.clampImg(this.toImg(p.x, p.y)); d.m.x2 = ip.x; d.m.y2 = ip.y; d.m.label = this.label(d.m); this.draw(); }
+    if (d.kind === 'angle') {
+      const ip = this.clampImg(this.toImg(p.x, p.y));
+      if (d.first) { d.m.x2 = ip.x; d.m.y2 = ip.y; } else { d.m.x3 = ip.x; d.m.y3 = ip.y; d.m.label = this.angleLabel(d.m); }
+      this.draw();
+    }
   }
   up(e) {
     this.pointers.delete(e.pointerId);
     const d = this.drag; if (!d) return;
     if (d.kind === 'pinch') { if (this.pointers.size === 0) this.drag = null; return; }
     this.drag = null;
-    this.canvas.style.cursor = this.tool === 'measure' ? 'crosshair' : 'grab';
+    this.canvas.style.cursor = this.tool === 'pan' ? 'grab' : 'crosshair';
     // クリックしただけ（ほとんど動かしていない）の線は残さない
     if (d.kind === 'measure' && Math.hypot(d.m.x2 - d.m.x1, d.m.y2 - d.m.y1) < 2) this.measures.pop();
+    if (d.kind === 'angle') {
+      if (d.first && Math.hypot(d.m.x2 - d.m.x1, d.m.y2 - d.m.y1) < 2) this.measures.pop();
+      else if (!d.first && !d.m.label) { d.m.stage = 1; } // 2 本目の長さが 0 なら、もう一度 2 本目を引けるように戻す
+    }
     this.draw(); this.report();
   }
   snapshot() { return this.canvas.toDataURL('image/png'); }

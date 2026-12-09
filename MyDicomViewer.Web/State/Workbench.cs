@@ -16,6 +16,7 @@ public enum ViewerTool
 {
     Pan,
     Measure,
+    Angle,
 }
 
 public enum SidePanel
