@@ -133,7 +133,7 @@ public partial class MainViewModel : ObservableObject
 
     // ---- 計測
     public ObservableCollection<MeasurementItem> Measurements { get; } = new();
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsPanTool), nameof(IsMeasureTool))] private ViewerTool _activeTool = ViewerTool.Pan;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsPanTool), nameof(IsMeasureTool), nameof(IsAngleTool))] private ViewerTool _activeTool = ViewerTool.Pan;
     [ObservableProperty] private string _pixelSpacingText = "";
     [ObservableProperty] private double _overlayStrokeThickness = 2;
     [ObservableProperty] private double _overlayFontSize = 14;
@@ -148,6 +148,19 @@ public partial class MainViewModel : ObservableObject
     {
         get => ActiveTool == ViewerTool.Measure;
         set => ActiveTool = value ? ViewerTool.Measure : ViewerTool.Pan;
+    }
+
+    public bool IsAngleTool
+    {
+        get => ActiveTool == ViewerTool.Angle;
+        set => ActiveTool = value ? ViewerTool.Angle : ViewerTool.Pan;
+    }
+
+    // 2 本目を決める前の角度は、道具を変えたら取りやめる
+    partial void OnActiveToolChanged(ViewerTool value)
+    {
+        if (value == ViewerTool.Angle) return;
+        foreach (var m in Measurements.Where(m => m.IsAngle && !m.SecondArmPlaced).ToList()) Measurements.Remove(m);
     }
 
     // ---- AI スクリーニング
@@ -440,8 +453,71 @@ public partial class MainViewModel : ObservableObject
         _activeMeasurement = null;
     }
 
+    // ---- 角度（1 本目: 押した所が端、離した所が頂点。2 本目: もう一度ドラッグした所へ頂点から線を伸ばす）
+    private bool _angleSecondArm;
+
+    public void BeginAngle(double x, double y)
+    {
+        if (!HasImage) return;
+        (x, y) = ClampToImage(x, y);
+        if (Measurements.LastOrDefault() is { IsAngle: true, SecondArmPlaced: false } pending)
+        {
+            _activeMeasurement = pending;
+            _angleSecondArm = true;
+            pending.X3 = x;
+            pending.Y3 = y;
+            pending.SecondArmPlaced = true;
+            UpdateAngleLabel(pending);
+            return;
+        }
+        _activeMeasurement = new MeasurementItem { IsAngle = true, X1 = x, Y1 = y, X2 = x, Y2 = y, X3 = x, Y3 = y };
+        _angleSecondArm = false;
+        Measurements.Add(_activeMeasurement);
+    }
+
+    public void UpdateAngle(double x, double y)
+    {
+        if (_activeMeasurement is not { IsAngle: true } m) return;
+        (x, y) = ClampToImage(x, y);
+        if (_angleSecondArm)
+        {
+            m.X3 = x;
+            m.Y3 = y;
+            UpdateAngleLabel(m);
+        }
+        else
+        {
+            m.X2 = x;
+            m.Y2 = y;
+        }
+    }
+
+    public void EndAngle()
+    {
+        if (_activeMeasurement is { IsAngle: true } m)
+        {
+            // 1 本目をほとんど引いていなければ取りやめ。2 本目の長さが 0 なら、もう一度 2 本目を引けるように戻す
+            if (!_angleSecondArm && m.LengthInPixels < 2) Measurements.Remove(m);
+            else if (_angleSecondArm && m.SecondArmLengthInPixels < 2)
+            {
+                m.SecondArmPlaced = false;
+                m.Label = "";
+            }
+        }
+        _activeMeasurement = null;
+        _angleSecondArm = false;
+    }
+
+    private void UpdateAngleLabel(MeasurementItem m) =>
+        m.Label = MeasurementItem.FormatAngle(PixelSpacing.AngleDegrees(_pixelSpacing, m.X1, m.Y1, m.X2, m.Y2, m.X3, m.Y3));
+
     private void UpdateMeasurementLabel(MeasurementItem m)
     {
+        if (m.IsAngle)
+        {
+            UpdateAngleLabel(m);
+            return;
+        }
         m.Label = _pixelSpacing is null
             ? $"{m.LengthInPixels:F0} px"
             : $"{_pixelSpacing.Distance(m.X1, m.Y1, m.X2, m.Y2):F1} mm" +

@@ -77,7 +77,24 @@
                                 <Line X1="{Binding X1}" Y1="{Binding Y1}" X2="{Binding X2}" Y2="{Binding Y2}" Stroke="{StaticResource Brush.Annotation}"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                       StrokeThickness="{Binding DataContext.OverlayStrokeThickness, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+                                <!-- 角度の 2 本目と、頂点の弧 -->
+                                <Line X1="{Binding X2}" Y1="{Binding Y2}" X2="{Binding X3}" Y2="{Binding Y3}" Stroke="{StaticResource Brush.Annotation}"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Visibility="{Binding HasSecondArm, Converter={StaticResource BoolToVisibility}}"
+                                      StrokeThickness="{Binding DataContext.OverlayStrokeThickness, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+                                <Path Data="{Binding ArcGeometry}" Stroke="{StaticResource Brush.Annotation}"
+                                      StrokeThickness="{Binding DataContext.OverlayStrokeThickness, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
                                 <Border Canvas.Left="{Binding LabelX}" Canvas.Top="{Binding LabelY}" Background="#C0000000" CornerRadius="3" Padding="5,1">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Style.Triggers>
+                                                <!-- 角度の 1 本目だけを引いている間は、値がまだないので枠を出さない -->
+                                                <DataTrigger Binding="{Binding Label}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
                                     <TextBlock Text="{Binding Label}" Foreground="{StaticResource Brush.Annotation}" FontFamily="{StaticResource Font.Readout}"
                                                FontSize="{Binding DataContext.OverlayFontSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
                                 </Border>
