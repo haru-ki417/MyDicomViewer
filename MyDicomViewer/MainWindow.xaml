@@ -148,6 +148,12 @@
                             <TextBlock Text="計測"/>
                         </StackPanel>
                     </RadioButton>
+                    <RadioButton Style="{StaticResource Toggle.Tool}" GroupName="Tools" IsChecked="{Binding IsAngleTool}" ToolTip="1 本目の線をドラッグで引き、もう一度ドラッグして 2 本目の向きを決めると角度を測る">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Icon}" Data="{StaticResource Icon.Angle}"/>
+                            <TextBlock Text="角度"/>
+                        </StackPanel>
+                    </RadioButton>
                     <Button Style="{StaticResource Button.Tool}" Command="{Binding ClearMeasurementsCommand}" ToolTip="この画像の計測線をすべて消す">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource Icon}" Data="{StaticResource Icon.Erase}"/>
@@ -320,7 +326,7 @@
                                 <TextBlock Text="計測" Style="{StaticResource Text.Section}"/>
                                 <TextBlock Text="{Binding PixelSpacingText}" Style="{StaticResource Text.Label}" TextWrapping="Wrap"/>
                                 <TextBlock Style="{StaticResource Text.Caption}" Margin="0,8,0,0"
-                                           Text="ツールバーの「計測」を選び、画像の上をドラッグします。計測線はスライスを切り替えると消えます。"/>
+                                           Text="ツールバーの「計測」を選び、画像の上をドラッグします。「角度」は、1 本目の線（端から頂点へ）を引いてから、もう一度ドラッグして 2 本目の向きを決めると、2 本の線がなす角度（0〜180°）を出します。縦と横の画素間隔が違う画像でも、実際の長さに直して計算します。計測線はスライスを切り替えると消えます。"/>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>

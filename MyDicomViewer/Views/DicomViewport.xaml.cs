@@ -21,7 +21,7 @@ public partial class DicomViewport : UserControl
     private const double MinZoom = 0.25;
     private const double MaxZoom = 30;
 
-    private enum DragMode { None, Pan, Measure, Window }
+    private enum DragMode { None, Pan, Measure, Angle, Window }
 
     private DragMode _dragMode;
     private Point _lastPoint;
@@ -98,6 +98,12 @@ public partial class DicomViewport : UserControl
             ViewModel.BeginMeasurement(p.X, p.Y);
             _dragMode = DragMode.Measure;
         }
+        else if (ViewModel.ActiveTool == ViewerTool.Angle)
+        {
+            var p = e.GetPosition(ImageLayer);
+            ViewModel.BeginAngle(p.X, p.Y);
+            _dragMode = DragMode.Angle;
+        }
         else
         {
             _lastPoint = e.GetPosition(Host);
@@ -144,6 +150,12 @@ public partial class DicomViewport : UserControl
                 ViewModel.UpdateMeasurement(p.X, p.Y);
                 break;
             }
+            case DragMode.Angle:
+            {
+                var p = e.GetPosition(ImageLayer);
+                ViewModel.UpdateAngle(p.X, p.Y);
+                break;
+            }
             case DragMode.Window:
             {
                 var p = e.GetPosition(Host);
@@ -159,6 +171,7 @@ public partial class DicomViewport : UserControl
     private void EndDrag()
     {
         if (_dragMode == DragMode.Measure) ViewModel?.EndMeasurement();
+        if (_dragMode == DragMode.Angle) ViewModel?.EndAngle();
         _dragMode = DragMode.None;
         Cursor = null;
         if (Host.IsMouseCaptured) Host.ReleaseMouseCapture();

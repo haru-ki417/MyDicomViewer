@@ -946,6 +946,7 @@
     <Geometry x:Key="Icon.Folder">M1.5,4 H6 L7.5,5.5 H14.5 V13.5 H1.5 Z</Geometry>
     <Geometry x:Key="Icon.Pan">M8,1.5 V14.5 M1.5,8 H14.5 M8,1.5 L6,3.5 M8,1.5 L10,3.5 M8,14.5 L6,12.5 M8,14.5 L10,12.5 M1.5,8 L3.5,6 M1.5,8 L3.5,10 M14.5,8 L12.5,6 M14.5,8 L12.5,10</Geometry>
     <Geometry x:Key="Icon.Measure">M2.5,13.5 L13.5,2.5 M1,11.5 L4.5,15 M11.5,1 L15,4.5</Geometry>
+    <Geometry x:Key="Icon.Angle">M2,14 L15,14 M2,14 L10,2.5 M7.5,14 A5.5,5.5 0 0 0 5.2,9.4</Geometry>
     <Geometry x:Key="Icon.Erase">M4,4 L12,12 M12,4 L4,12</Geometry>
     <Geometry x:Key="Icon.Fit">M1.5,5.5 V1.5 H5.5 M10.5,1.5 H14.5 V5.5 M14.5,10.5 V14.5 H10.5 M5.5,14.5 H1.5 V10.5</Geometry>
     <Geometry x:Key="Icon.Tags">M5.5,3.5 H14.5 M5.5,8 H14.5 M5.5,12.5 H14.5 M1.5,3.5 H2.5 M1.5,8 H2.5 M1.5,12.5 H2.5</Geometry>
