@@ -33,6 +33,21 @@ public sealed record PixelSpacing(double Row, double Column, PixelSpacingSource 
         return Math.Sqrt(dx * dx + dy * dy);
     }
 
+    /// <summary>
+    /// 頂点 (vx, vy) で 2 本の線（→ (x1, y1) と → (x2, y2)）がなす角度 [度、0〜180]（画素座標）。
+    /// 縦と横の画素間隔が違う画像でも正しい角度になるよう、実際の長さ（mm）に直してから計算する。
+    /// spacing が null なら縦横同じ間隔とみなす。どちらかの線の長さが 0 なら NaN。
+    /// </summary>
+    public static double AngleDegrees(PixelSpacing? spacing, double x1, double y1, double vx, double vy, double x2, double y2)
+    {
+        double col = spacing?.Column ?? 1, row = spacing?.Row ?? 1;
+        double ax = (x1 - vx) * col, ay = (y1 - vy) * row, bx = (x2 - vx) * col, by = (y2 - vy) * row;
+        double la = Math.Sqrt(ax * ax + ay * ay), lb = Math.Sqrt(bx * bx + by * by);
+        if (la == 0 || lb == 0) return double.NaN;
+        // acos より誤差が小さい atan2 で求める
+        return Math.Atan2(Math.Abs(ax * by - ay * bx), ax * bx + ay * by) * 180 / Math.PI;
+    }
+
     private static PixelSpacing? TryReadTag(DicomDataset dataset, DicomTag tag, PixelSpacingSource source)
     {
         try

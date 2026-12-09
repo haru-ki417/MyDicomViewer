@@ -31,6 +31,7 @@
             <span class="tb-sep"></span>
             <button class="tb @(W.Tool == ViewerTool.Pan ? "on" : "")" disabled="@(!W.HasImage)" @onclick="() => W.SetTool(ViewerTool.Pan)" title="移動（V）"><Icon Name="pan" /><span class="hide-sm">移動</span></button>
             <button class="tb @(W.Tool == ViewerTool.Measure ? "on" : "")" disabled="@(!W.HasImage)" @onclick="() => W.SetTool(ViewerTool.Measure)" title="計測（M）"><Icon Name="ruler" /><span class="hide-sm">計測</span></button>
+            <button class="tb @(W.Tool == ViewerTool.Angle ? "on" : "")" disabled="@(!W.HasImage)" @onclick="() => W.SetTool(ViewerTool.Angle)" title="角度（A）: 1 本目の線を引き、続けて 2 本目の向きをドラッグ"><Icon Name="angle" /><span class="hide-sm">角度</span></button>
             <button class="tb" disabled="@(W.MeasureCount == 0)" @onclick="W.ClearMeasures" title="計測を消去"><Icon Name="x" /><span class="hide-md">計測を消去</span></button>
             <span class="tb-sep"></span>
             <button class="tb" disabled="@(!W.HasImage)" @onclick="W.Fit" title="全体表示（Esc）"><Icon Name="fit" /><span class="hide-md">全体表示</span></button>
@@ -167,6 +168,7 @@
             case "prev": W.StepSlice(-1); break;
             case "reset": if (showAbout) { showAbout = false; StateHasChanged(); } else W.Fit(); break;
             case "measure": if (W.HasImage) W.SetTool(ViewerTool.Measure); break;
+            case "angle": if (W.HasImage) W.SetTool(ViewerTool.Angle); break;
             case "pan": if (W.HasImage) W.SetTool(ViewerTool.Pan); break;
             case "tags": SetPanel(SidePanel.Tags); mobilePanel = "tags"; break;
         }
