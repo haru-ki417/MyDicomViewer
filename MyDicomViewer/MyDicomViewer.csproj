@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="fo-dicom.Codecs" Version="5.16.7" />
+    <PackageReference Include="fo-dicom.Codecs" Version="6.1.2" />
     <PackageReference Include="fo-dicom.Imaging.Desktop" Version="5.2.6" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
